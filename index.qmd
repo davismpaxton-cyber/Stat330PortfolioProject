@@ -54,8 +54,67 @@ ggplot(insurance, aes(x = bmi, y = charges, color = smoker)) +
 **[Analysis coming — interaction models will be explored here.]**
 
 ```{r}
-# Interaction model code will go here.
+library(emmeans)
+#Examine a potential interaction between smoking and bmi
+first_int_model <- lm(charges ~ bmi*smoker + age, data = insurance)
+summary(first_int_model)
+
+#We see a significant interaction term, and an adjusted R^2 of .84 
+#compared to .75 in the baseline model. but let's compare this 
+#interaction model with our baseline model in a nested F-test
+anova(base_model, first_int_model)
+
+#A p value <.001 and lower RSS indicates that this new model performs better
+#or put in other words, the interaction term has a non-zero slope
+
+#Let's examine if there is an additional interaction between age and smoking status
+multiple_int_model <- lm(charges ~ bmi*smoker + smoker*age, data = insurance)
+summary(multiple_int_model)
+#no age/smoker interaction supported
+
+#A nested F test to compare with our simpler interaciton model
+anova(first_int_model, multiple_int_model)
+#non significant p value means let's stay with our original interaction model
+
+#Predicted insurance charges and bmi levels for smoking and non-smoking status,
+#holding age at a constant mean value
+
+bmi_values <- seq(
+  min(insurance$bmi, na.rm = TRUE),
+  max(insurance$bmi, na.rm = TRUE),
+  length.out = 100
+)
+
+emmip(
+  first_int_model,
+  smoker ~ bmi,
+  at = list(
+    bmi = bmi_values,
+    age = mean(insurance$age, na.rm = TRUE)
+  ),
+  CIs = TRUE,
+  engine = "ggplot"
+) +
+  geom_point(
+    data = insurance,
+    aes(x = bmi, y = charges, color = smoker),
+    inherit.aes = FALSE,
+    alpha = 0.3,
+    size = 1.5
+  ) +
+  labs(
+    title = "BMI and Medical Insurance Charges by Smoking",
+    x = "BMI",
+    y = "Medical Insurance Charges",
+    color = "Smoker"
+  ) +
+  theme_minimal() +
+  scale_color_manual(values = c("no" = "#0072B2", "yes" = "#D55E00"))
+
 ```
+
+
+
 
 ## A new direction with AI
 
